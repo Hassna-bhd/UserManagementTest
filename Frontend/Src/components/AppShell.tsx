@@ -1,0 +1,61 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import LanguageSwitch from "./LanguageSwitch";
+import { supabase } from "../lib/supabase";
+
+const TITLES: Record<string, string> = {
+  "/dashboard": "dashboard",
+  "/profile": "profile",
+  "/admin": "users",
+};
+
+export default function AppShell({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState("");
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const load = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      setEmail(user.email ?? "");
+      const { data } = await supabase.from("Profiles").select("role").eq("id", user.id).maybeSingle();
+      setRole(data?.role ?? "USER");
+    };
+    load();
+  }, []);
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  const logout = async () => {
+    await supabase.auth.signOut();
+    navigate("/login");
+  };
+
+  const links = ["/dashboard", "/profile", ...(role === "ADMIN" ? ["/admin"] : [])];
+
+  return (
+    <div className="shell">
+      <nav id="menu" className={open ? "side open" : "side"} aria-label={t("nav")}>
+        <div className="brand">Wonderful &amp; Co</div>
+        {links.map((to) => <NavLink key={to} to={to}>{t(TITLES[to])}</NavLink>)}
+        <div className="spacer" />
+        <div className="who"><b>{email}</b><br />{role && t(`role_${role}`)}</div>
+        <button className="nav" onClick={logout}>{t("logout")}</button>
+      </nav>
+      {open && <button className="scrim" aria-label={t("close")} onClick={() => setOpen(false)} />}
+      <div className="main">
+        <header className="top">
+          <button className="btn menu-btn" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(true)}>{t("menu")}</button>
+          <span>{t(TITLES[pathname])}</span>
+          <LanguageSwitch />
+        </header>
+        <main className="content">{children}</main>
+      </div>
+    </div>
+  );
+}
