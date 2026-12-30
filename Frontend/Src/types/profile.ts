@@ -1,5 +1,5 @@
-export type UserRole = 'USER' | 'ADMIN';
-export type AccountStatus = 'ACTIVE' | 'SUSPENDED';
+export type UserRole = 'USER' | 'ADMIN' | 'MENTOR' | 'INTERN';
+export type AccountStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED';
 
 export interface Profile {
   id: string;
