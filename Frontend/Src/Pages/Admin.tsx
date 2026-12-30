@@ -11,6 +11,8 @@ import Field from "../components/Field";
 import State from "../components/State";
 import ConfirmDialog from "../components/ConfirmDialog";
 import type { Profile } from "../types/profile";
+import { roleLabel } from "../lib/roleLabel";
+import { getRoleLabel } from "../lib/roleLabels.mjs";
 
 // Separate session-less client: creating an account must not replace the admin's session.
 const signupClient = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
@@ -24,7 +26,7 @@ const createSchema = z.object({ name, email, password: z.string().refine(isStron
 const inviteSchema = z.object({ name, email, role: z.enum(["ADMIN", "MENTOR", "INTERN"]) });
 const editSchema = z.object({ name });
 
-interface Invitation { id: string; email: string; full_name: string; expires_at: string; status: string }
+interface Invitation { id: string; email: string; full_name: string; role: Profile["role"] | null; expires_at: string; status: string }
 
 export default function Admin() {
   const { t, i18n } = useTranslation();
@@ -56,7 +58,7 @@ export default function Admin() {
   }
   async function loadInvitations() {
     const { data, error } = await supabase.functions.invoke("invitations", { body: { action: "list" } });
-    if (error || data?.error) return setInviteState("loadError");
+    if (error || data?.error || !Array.isArray(data?.invitations)) return setInviteState("loadError");
     setInvitations(data.invitations);
     setInviteState("ready");
   }
@@ -111,7 +113,9 @@ export default function Admin() {
     (role === "ALL" || u.role === role) && (status === "ALL" || u.status === status));
   const { rows, current, pages } = paginate(filtered, page);
   const date = (d: string) => new Date(d).toLocaleString(i18n.language);
-  const roleOptions = ["ADMIN", "MENTOR", "INTERN"].map((r) => <option key={r} value={r}>{t(`role_${r}`)}</option>);
+  const roleOptions = (["ADMIN", "MENTOR", "INTERN"] as const).map((r) => (
+    <option key={r} value={r}>{getRoleLabel(r, i18n.resolvedLanguage ?? i18n.language)}</option>
+  ));
   const field = (form: any, key: string, label: string, type = "text") => (
     <Field label={t(label)} type={type} autoComplete="off" error={form.formState.errors[key]?.message} {...form.register(key)} />
   );
@@ -169,14 +173,14 @@ export default function Admin() {
                 <tr key={u.id}>
                   <td data-label={t("name")}>{u.full_name}</td>
                   <td data-label={t("email")}>{u.email}</td>
-                  <td data-label={t("role")}><span className="badge">{t(`role_${u.role}`)}</span></td>
+                  <td data-label={t("role")}><span className="badge">{roleLabel(u.role)}</span></td>
                   <td data-label={t("status")}><span className={u.status === "ACTIVE" ? "badge badge-ok" : "badge badge-bad"}>{t(`st_${u.status}`)}</span></td>
                   <td data-label={t("actionsLabel")}>
                     <div className="actions">
                       <button className="btn-small" onClick={() => { setEditing(u); edit.reset({ name: u.full_name ?? "" }); }}>{t("edit")}</button>
                       {u.id !== me && <>
                         <select className="btn-small" aria-label={u.email ?? ""} value={u.role} onChange={(e) => { const role = e.target.value as typeof u.role; setPending({ message: t("askRole", { email: u.email }), run: () => update(u.id, { role }) }); }}>
-                          {u.role === "USER" && <option value="USER" disabled>{t("role_USER")}</option>}
+                          {u.role === "USER" && <option value="USER" disabled>{roleLabel("USER")}</option>}
                           {roleOptions}
                         </select>
                         <button className="btn-small" onClick={() => setPending({ message: t(u.status === "ACTIVE" ? "askSuspend" : "askActivate", { email: u.email }), run: () => update(u.id, { status: u.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE" }) })}>{t(u.status === "ACTIVE" ? "suspend" : "activate")}</button>
@@ -210,7 +214,7 @@ export default function Admin() {
                   <td data-label={t("status")}><span className="badge">{t(`inv_${i.status}`)}</span></td>
                   <td data-label={t("expires")}>{i.status === "ACCEPTED" ? "-" : date(i.expires_at)}</td>
                   <td data-label={t("actionsLabel")}>
-                    {i.status !== "ACCEPTED" && <button className="btn-small" onClick={() => sendInvite({ email: i.email, full_name: i.full_name || i.email, role: users.find((u) => u.id === i.id)?.role ?? "USER" })}>{t("resend")}</button>}
+                    {i.status !== "ACCEPTED" && i.role && <button className="btn-small" onClick={() => sendInvite({ email: i.email, full_name: i.full_name || i.email, role: i.role! })}>{t("resend")}</button>}
                   </td>
                 </tr>
               ))}
