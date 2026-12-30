@@ -3,8 +3,9 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import LanguageSwitch from "./LanguageSwitch";
 import { supabase } from "../lib/supabase";
+import { roleLabel } from "../lib/roleLabel";
 
-const TITLES: Record<string, string> = { "/organisation": "org.title",
+const TITLES: Record<string, string> = { "/organisation": "org.workspace",
   "/dashboard": "dashboard",
   "/profile": "profile",
   "/admin": "users",
@@ -44,7 +45,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <div className="brand">Wonderful &amp; Co</div>
         {links.map((to) => <NavLink key={to} to={to}>{t(TITLES[to])}</NavLink>)}
         <div className="spacer" />
-        <div className="who"><b>{email}</b><br />{role && t(`role_${role}`)}</div>
+        <div className="who"><b>{email}</b><br />{role && roleLabel(role)}</div>
         <button className="nav" onClick={logout}>{t("logout")}</button>
       </nav>
       {open && <button className="scrim" aria-label={t("close")} onClick={() => setOpen(false)} />}
