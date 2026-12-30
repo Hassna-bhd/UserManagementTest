@@ -6,6 +6,7 @@ import ForgotPassword from "./Pages/ForgotPassword";
 import ResetPassword from "./Pages/ResetPassword";
 import Dashboard from "./Pages/Dashboard";
 import Profile from "./Pages/Profile";
+import Organisation from "./Pages/Organisation";
 import Admin from "./Pages/Admin";
 import { useTranslation } from "react-i18next";
 import AuthLayout from "./components/AuthLayout";
@@ -31,6 +32,7 @@ export default function App() {
         </Route>
         <Route path="/profile" element={ <ProtectedRoute> <AppShell><Profile /></AppShell> </ProtectedRoute> } />
         <Route path="/dashboard" element={ <ProtectedRoute> <AppShell><Dashboard /></AppShell> </ProtectedRoute> } />
+        <Route path="/organisation" element={<ProtectedRoute><AppShell><Organisation /></AppShell></ProtectedRoute>} />
         <Route path="/admin" element={ <ProtectedRoute needAdmin={true}>  <AppShell><Admin /></AppShell>  </ProtectedRoute> } />
         <Route path="*" element={<div className="page-center"><div className="card"><h1>{t("notFound")}</h1><Link className="link" to="/">{t("home")}</Link></div></div>} />
       </Routes>
