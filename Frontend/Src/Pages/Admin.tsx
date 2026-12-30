@@ -13,6 +13,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import type { Profile } from "../types/profile";
 import { roleLabel } from "../lib/roleLabel";
 import { getRoleLabel } from "../lib/roleLabels.mjs";
+import { getStatusLabel } from "../lib/statusLabels.mjs";
 
 // Separate session-less client: creating an account must not replace the admin's session.
 const signupClient = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
@@ -161,7 +162,9 @@ export default function Admin() {
           <select className="input" aria-label={t("role")} value={role} onChange={(e) => setRole(e.target.value)}><option value="ALL">{t("allRoles")}</option>{roleOptions}</select>
           <select className="input" aria-label={t("status")} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="ALL">{t("allStatuses")}</option>
-            {["ACTIVE", "SUSPENDED"].map((s) => <option key={s} value={s}>{t(`st_${s}`)}</option>)}
+            {(["PENDING", "ACTIVE", "SUSPENDED"] as const).map((s) => (
+              <option key={s} value={s}>{getStatusLabel(s, i18n.resolvedLanguage ?? i18n.language)}</option>
+            ))}
           </select>
           <button className="btn" onClick={() => { setSearch(""); setRole("ALL"); setStatus("ALL"); }}>{t("clear")}</button>
         </div>
@@ -174,7 +177,7 @@ export default function Admin() {
                   <td data-label={t("name")}>{u.full_name}</td>
                   <td data-label={t("email")}>{u.email}</td>
                   <td data-label={t("role")}><span className="badge">{roleLabel(u.role)}</span></td>
-                  <td data-label={t("status")}><span className={u.status === "ACTIVE" ? "badge badge-ok" : "badge badge-bad"}>{t(`st_${u.status}`)}</span></td>
+                  <td data-label={t("status")}><span className={u.status === "ACTIVE" ? "badge badge-ok" : "badge badge-bad"}>{getStatusLabel(u.status, i18n.resolvedLanguage ?? i18n.language)}</span></td>
                   <td data-label={t("actionsLabel")}>
                     <div className="actions">
                       <button className="btn-small" onClick={() => { setEditing(u); edit.reset({ name: u.full_name ?? "" }); }}>{t("edit")}</button>

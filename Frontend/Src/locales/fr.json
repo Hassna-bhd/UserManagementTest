@@ -47,6 +47,7 @@
  "editProfile": "Modifier mon profil",
  "role_USER": "Utilisateur",
  "role_ADMIN": "Administrateur",
+ "st_PENDING": "En attente",
  "st_ACTIVE": "Actif",
  "st_SUSPENDED": "Suspendu",
  "inv_PENDING": "En attente",

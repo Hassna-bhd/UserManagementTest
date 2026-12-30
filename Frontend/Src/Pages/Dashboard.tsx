@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import State from "../components/State";
 import { supabase } from "../lib/supabase";
 import type { Profile } from "../types/profile";
+import { getStatusLabel } from "../lib/statusLabels.mjs";
 
 export default function Dashboard() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -54,7 +55,7 @@ export default function Dashboard() {
       <p className="card-subtitle">{t("overview")}</p>
       <div className="stats">
         <div className="panel"><span>{t("role")}</span><b>{t(`role_${profile.role}`)}</b></div>
-        <div className="panel"><span>{t("status")}</span><b>{t(`st_${profile.status}`)}</b></div>
+        <div className="panel"><span>{t("status")}</span><b>{getStatusLabel(profile.status, i18n.resolvedLanguage ?? i18n.language)}</b></div>
         <div className="panel"><span>{t("since")}</span><b>{new Date(since).toLocaleDateString(i18n.language, { dateStyle: "medium" })}</b></div>
       </div>
       <section className="panel">
