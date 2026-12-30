@@ -37,7 +37,7 @@ export default function ProtectedRoute({ children, needAdmin = false }: Protecte
         return;
       }
 
-      if (profile?.status === "SUSPENDED") {
+      if (profile?.status !== "ACTIVE") {
         await supabase.auth.signOut();
         setSuspended(true);
         setLoading(false);

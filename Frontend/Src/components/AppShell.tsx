@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import LanguageSwitch from "./LanguageSwitch";
 import { supabase } from "../lib/supabase";
 
-const TITLES: Record<string, string> = {
+const TITLES: Record<string, string> = { "/organisation": "org.title",
   "/dashboard": "dashboard",
   "/profile": "profile",
   "/admin": "users",
@@ -36,7 +36,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     navigate("/login");
   };
 
-  const links = ["/dashboard", "/profile", ...(role === "ADMIN" ? ["/admin"] : [])];
+  const links = ["/dashboard", "/profile", "/organisation", ...(role === "ADMIN" ? ["/admin"] : [])];
 
   return (
     <div className="shell">
