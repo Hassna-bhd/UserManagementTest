@@ -21,7 +21,7 @@ const name = z.string().trim().min(1, "required");
 const email = z.string().trim().min(1, "required").email("badEmail");
 const createSchema = z.object({ name, email, password: z.string().refine(isStrongPassword, "weak"), confirm: z.string() })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "mismatch" });
-const inviteSchema = z.object({ name, email, role: z.enum(["USER", "ADMIN"]) });
+const inviteSchema = z.object({ name, email, role: z.enum(["ADMIN", "MENTOR", "INTERN"]) });
 const editSchema = z.object({ name });
 
 interface Invitation { id: string; email: string; full_name: string; expires_at: string; status: string }
@@ -42,7 +42,7 @@ export default function Admin() {
   const [page, setPage] = useState(1);
 
   const create = useForm<z.infer<typeof createSchema>>({ resolver: zodResolver(createSchema) });
-  const invite = useForm<z.infer<typeof inviteSchema>>({ resolver: zodResolver(inviteSchema), defaultValues: { role: "USER" } });
+  const invite = useForm<z.infer<typeof inviteSchema>>({ resolver: zodResolver(inviteSchema), defaultValues: { role: "INTERN" } });
   const edit = useForm<z.infer<typeof editSchema>>({ resolver: zodResolver(editSchema) });
 
   const ok = (key: string) => setNotice({ key, ok: true });
@@ -81,7 +81,7 @@ export default function Admin() {
     const { data, error } = await signupClient.auth.signUp({ email: v.email, password: v.password, options: { data: { full_name: v.name } } });
     if (error || !data.user) return fail();
     if (data.user.identities?.length === 0) return fail("emailExists");
-    const { error: profileError } = await supabase.from("Profiles").upsert({ id: data.user.id, full_name: v.name, email: v.email, role: "USER", status: "ACTIVE" });
+    const { error: profileError } = await supabase.from("Profiles").upsert({ id: data.user.id, full_name: v.name, email: v.email, role: "INTERN", status: "ACTIVE" });
     if (profileError) return fail("profileFailed");
     ok("userCreated");
     create.reset();
@@ -111,7 +111,7 @@ export default function Admin() {
     (role === "ALL" || u.role === role) && (status === "ALL" || u.status === status));
   const { rows, current, pages } = paginate(filtered, page);
   const date = (d: string) => new Date(d).toLocaleString(i18n.language);
-  const roleOptions = ["USER", "ADMIN"].map((r) => <option key={r} value={r}>{t(`role_${r}`)}</option>);
+  const roleOptions = ["ADMIN", "MENTOR", "INTERN"].map((r) => <option key={r} value={r}>{t(`role_${r}`)}</option>);
   const field = (form: any, key: string, label: string, type = "text") => (
     <Field label={t(label)} type={type} autoComplete="off" error={form.formState.errors[key]?.message} {...form.register(key)} />
   );
@@ -175,7 +175,10 @@ export default function Admin() {
                     <div className="actions">
                       <button className="btn-small" onClick={() => { setEditing(u); edit.reset({ name: u.full_name ?? "" }); }}>{t("edit")}</button>
                       {u.id !== me && <>
-                        <button className="btn-small" onClick={() => setPending({ message: t("askRole", { email: u.email }), run: () => update(u.id, { role: u.role === "ADMIN" ? "USER" : "ADMIN" }) })}>{t(u.role === "ADMIN" ? "makeUser" : "makeAdmin")}</button>
+                        <select className="btn-small" aria-label={u.email ?? ""} value={u.role} onChange={(e) => { const role = e.target.value as typeof u.role; setPending({ message: t("askRole", { email: u.email }), run: () => update(u.id, { role }) }); }}>
+                          {u.role === "USER" && <option value="USER" disabled>{t("role_USER")}</option>}
+                          {roleOptions}
+                        </select>
                         <button className="btn-small" onClick={() => setPending({ message: t(u.status === "ACTIVE" ? "askSuspend" : "askActivate", { email: u.email }), run: () => update(u.id, { status: u.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE" }) })}>{t(u.status === "ACTIVE" ? "suspend" : "activate")}</button>
                         <button className="btn-small btn-danger" onClick={() => setPending({ message: t("askDelete", { email: u.email }), run: () => remove(u.id) })}>{t("delete")}</button>
                       </>}
