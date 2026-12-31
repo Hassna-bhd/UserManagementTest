@@ -244,6 +244,9 @@
   "progress": "Completion"
  },
  "tracking": {
+    "completedInWeek": "Completed this week",
+    "changesRequested": "Changes requested",
+    "nextObjectives": "Next objectives",
   "title": "Mentoring and reports",
   "description": "Review real check-ins and task progress within your access scope.",
   "checkins": "Check-ins",
