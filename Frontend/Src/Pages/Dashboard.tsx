@@ -177,7 +177,7 @@ export default function Dashboard() {
       {profile.role === "MENTOR" && <section className="panel">
         <h3>{t("dashboardMetrics.internList")}</h3>
         {interns.length === 0 ? <p>{t("dashboardMetrics.noInterns")}</p> : <ul>{interns.map((intern) =>
-          <li key={intern.id}>{intern.full_name || intern.email || intern.id}</li>)}</ul>}
+          <li key={intern.id}><Link to={`/interns/${intern.id}`}>{intern.full_name || intern.email || t("interns.personUnavailable")}</Link></li>)}</ul>}
       </section>}
       <section className="panel">
         <h3>{t("profile")}</h3>

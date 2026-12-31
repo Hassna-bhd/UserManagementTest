@@ -34,6 +34,14 @@ h2{font-size:18px;font-weight:800} h3{font-size:15px;font-weight:800}
 
 .input-group,.filters{display:flex;gap:10px;flex-wrap:wrap}
 .input-group .input,.filters .input{flex:1 1 200px;width:auto}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0}
+.toolbar input,.toolbar select,.card input,.card select,.card textarea{min-height:40px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font:500 14px Manrope,sans-serif;background:#fff;color:var(--text)}
+.toolbar input{flex:1 1 220px}
+.toolbar select{max-width:220px}
+.kanban{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;align-items:start}
+.kanban .panel{padding:14px}
+.kanban .card{margin:10px 0;padding:14px}
+.pagination{display:flex;align-items:center;justify-content:center;gap:16px;margin:16px 0}
 .table-scroll{overflow-x:auto}
 .admin-table{width:100%;border-collapse:collapse;text-align:left}
 .admin-table th,.admin-table td{padding:12px 8px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}

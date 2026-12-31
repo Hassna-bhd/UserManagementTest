@@ -9,6 +9,18 @@ const TITLES: Record<string, string> = { "/organisation": "org.workspace",
   "/dashboard": "dashboard",
   "/profile": "profile",
   "/admin": "users",
+  "/tracking": "tracking.title",
+  "/interns": "interns.title",
+  "/cohorts": "navItems.cohorts",
+  "/tracks": "navItems.tracks",
+  "/assignments": "navItems.assignments",
+  "/projects": "navItems.projects",
+  "/tasks": "navItems.tasks",
+  "/my-project": "navItems.myProject",
+  "/my-tasks": "navItems.myTasks",
+  "/my-submissions": "navItems.submissions",
+  "/reviews": "navItems.reviews",
+  "/audit": "navItems.audit",
 };
 
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -37,7 +49,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
     navigate("/login");
   };
 
-  const links = ["/dashboard", "/profile", "/organisation", ...(role === "ADMIN" ? ["/admin"] : [])];
+  const links = role === "ADMIN"
+    ? ["/dashboard", "/admin", "/cohorts", "/tracks", "/assignments", "/projects", "/tasks", "/tracking", "/audit", "/profile"]
+    : role === "MENTOR"
+      ? ["/dashboard", "/interns", "/projects", "/tasks", "/reviews", "/tracking", "/profile"]
+      : role === "INTERN"
+        ? ["/dashboard", "/my-project", "/my-tasks", "/my-submissions", "/tracking", "/profile"]
+        : ["/dashboard", "/profile", "/organisation"];
+  const titleKey = pathname.startsWith("/interns/") ? "interns.title" : TITLES[pathname] ?? "notFound";
 
   return (
     <div className="shell">
@@ -52,7 +71,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <div className="main">
         <header className="top">
           <button className="btn menu-btn" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(true)}>{t("menu")}</button>
-          <span>{t(TITLES[pathname])}</span>
+          <span>{t(titleKey)}</span>
           <LanguageSwitch />
         </header>
         <main className="content">{children}</main>
