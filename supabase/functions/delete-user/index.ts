@@ -152,44 +152,41 @@ Deno.serve(async (req) => {
     }
 
     // Permanently remove the authentication account.
-    const { error: deleteError } =
-      await supabaseAdmin.auth.admin.deleteUser(targetId);
+// If it is already absent, continue: the profile is still anonymized.
+const { error: deleteError } =
+  await supabaseAdmin.auth.admin.deleteUser(targetId);
 
-    if (deleteError) {
-      // Restore the profile if Auth deletion failed.
-      const { error: restoreError } = await supabaseAdmin
-        .from("Profiles")
-        .update({
-          full_name: targetProfile.full_name,
-          email: targetProfile.email,
-          phone: targetProfile.phone,
-          avatar_url: targetProfile.avatar_url,
-          status: targetProfile.status,
-        })
-        .eq("id", targetId);
+if (deleteError && !/user not found/i.test(deleteError.message)) {
+  // Restore the profile if Auth deletion failed for another reason.
+  const { error: restoreError } = await supabaseAdmin
+    .from("Profiles")
+    .update({
+      full_name: targetProfile.full_name,
+      email: targetProfile.email,
+      phone: targetProfile.phone,
+      avatar_url: targetProfile.avatar_url,
+      status: targetProfile.status,
+    })
+    .eq("id", targetId);
 
-      if (restoreError) {
-        return jsonResponse(
-          {
-            error: "Suppression Auth échouée et restauration du profil échouée. Intervention nécessaire.",
-          },
-          500,
-        );
-      }
-
-      return jsonResponse({ error: deleteError.message }, 400);
-    }
-
+  if (restoreError) {
     return jsonResponse(
       {
-        success: true,
-        message:
-          "Compte Auth supprimé. Profil anonymisé et historiques conservés.",
+        error:
+          "Suppression Auth échouée et restauration du profil échouée. Intervention nécessaire.",
       },
-      200,
+      500,
     );
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Erreur inconnue";
-    return jsonResponse({ error: message }, 500);
   }
-});
+
+  return jsonResponse({ error: deleteError.message }, 400);
+}
+
+return jsonResponse(
+  {
+    success: true,
+    message:
+      "Profil anonymisé. Le compte Auth a été supprimé ou était déjà absent. Historiques conservés.",
+  },
+  200,
+);
