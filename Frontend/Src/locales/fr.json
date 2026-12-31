@@ -244,6 +244,9 @@
   "progress": "Progression"
  },
  "tracking": {
+    "completedInWeek": "Terminées dans la semaine",
+    "changesRequested": "Corrections demandées",
+    "nextObjectives": "Objectifs suivants",
   "title": "Mentorat et rapports",
   "description": "Consultez les points de suivi et la progression réelle dans votre périmètre d’accès.",
   "checkins": "Points de suivi",

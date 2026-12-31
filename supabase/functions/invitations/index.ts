@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
     }
 
     if (action !== "invite") return json({ error: "badRequest" }, 400);
-    if (typeof email !== "string" || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || typeof full_name !== "string" || !full_name.trim() || !["USER", "ADMIN"].includes(role)) {
+    if (typeof email !== "string" || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || typeof full_name !== "string" || !full_name.trim() || !["ADMIN", "MENTOR", "INTERN"].includes(role)) {
       return json({ error: "badRequest" }, 400);
     }
     const site = Deno.env.get("SITE_URL");
@@ -47,6 +47,17 @@ Deno.serve(async (req) => {
       { onConflict: "id", ignoreDuplicates: true },
     );
     if (profileError) return json({ error: "profileFailed" });
+    // The signup trigger has already created the row as INTERN/PENDING: only PENDING rows receive the invited role.
+    const { data: applied, error: applyError } = await admin.from("Profiles")
+      .update({ full_name, role, status: "ACTIVE" }).eq("id", data.user.id).eq("status", "PENDING").select("role, status");
+    if (applyError) return json({ error: "profileFailed" });
+    if (applied?.length) {
+      if (applied[0].role !== role || applied[0].status !== "ACTIVE") return json({ error: "profileFailed" });
+    } else {
+      // No PENDING row: an existing profile is preserved, but the account must not stay pending.
+      const { data: current } = await admin.from("Profiles").select("status").eq("id", data.user.id).single();
+      if (!current || current.status === "PENDING") return json({ error: "profileFailed" });
+    }
     return json({ ok: true });
   } catch (err) {
     console.error(err);

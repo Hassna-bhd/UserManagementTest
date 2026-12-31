@@ -16,7 +16,6 @@ export default function Profile() {
   const { t } = useTranslation();
   const [user, setUser] = useState<{ id: string; email: string } | null>(null);
   const [failed, setFailed] = useState(false);
-  const [exists, setExists] = useState(true);
   const [notice, setNotice] = useState<{ key: string; ok: boolean } | null>(null);
   const profile = useForm<z.infer<typeof nameSchema>>({ resolver: zodResolver(nameSchema) });
   const pass = useForm<z.infer<typeof passSchema>>({ resolver: zodResolver(passSchema) });
@@ -27,7 +26,6 @@ export default function Profile() {
       if (!user) return setFailed(true);
       const { data, error } = await supabase.from("Profiles").select("full_name").eq("id", user.id).maybeSingle();
       if (error) return setFailed(true);
-      setExists(!!data);
       profile.reset({ name: data?.full_name ?? "" });
       setUser({ id: user.id, email: user.email ?? "" });
     };
@@ -38,12 +36,10 @@ export default function Profile() {
   if (!user) return <State kind="loading" />;
 
   const saveName = async ({ name }: z.infer<typeof nameSchema>) => {
-    const query = exists
-      ? supabase.from("Profiles").update({ full_name: name }).eq("id", user.id)
-      : supabase.from("Profiles").insert({ id: user.id, full_name: name, email: user.email, role: "USER", status: "ACTIVE" });
+    // The profile row is created by the signup trigger; the browser only updates it.
+    const query = supabase.from("Profiles").update({ full_name: name }).eq("id", user.id);
     const { data, error } = await query.select();
     if (error || data?.length !== 1) return setNotice({ key: "genericError", ok: false });
-    setExists(true);
     setNotice({ key: "saved_ok", ok: true });
   };
 

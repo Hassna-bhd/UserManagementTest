@@ -74,7 +74,7 @@ export default function Dashboard() {
           { key: "inProgressTasks", value: taskInProgress.count ?? 0 },
           { key: "reviewTasks", value: taskReview.count ?? 0 },
           { key: "overdueTasks", value: taskOverdue.count ?? 0 },
-          { key: "progress", value: `${total ? Math.round((done * 100) / total) : 0}%` },
+          { key: "progress", value: total ? `${Math.round((done * 100) / total)}%` : "—" },
         ];
         let roleMetrics: Metric[] = [];
         let assignedInterns: InternSummary[] = [];

@@ -21,7 +21,10 @@ type Snapshot = {
   in_progress_tasks: number;
   in_review_tasks: number;
   overdue_tasks: number;
-  progress_pct: number;
+  progress_pct: number | null;
+  completed_in_week?: number;
+  changes_requested_tasks?: number;
+  next_objectives?: string[];
 };
 type WeeklyReport = {
   id: string;
@@ -276,43 +279,8 @@ export default function Tracking() {
     setBusy(true);
     setError("");
     setNotice("");
-    const today = new Date().toISOString().slice(0, 10);
-    const assigned = () => supabase.from("tasks").select("id", { count: "exact", head: true }).eq("assigned_to", selectedIntern);
-    const [total, done, inProgress, inReview, overdue] = await Promise.all([
-      assigned().neq("status", "CANCELLED"),
-      assigned().eq("status", "DONE"),
-      assigned().eq("status", "IN_PROGRESS"),
-      assigned().eq("status", "IN_REVIEW"),
-      assigned().lt("due_date", today).not("status", "in", "(DONE,CANCELLED)"),
-    ]);
-    if ([total, done, inProgress, inReview, overdue].some((result) => result.error)) {
-      setBusy(false);
-      setError("loadError");
-      return;
-    }
-    const totalTasks = total.count ?? 0;
-    const doneTasks = done.count ?? 0;
-    const snapshot: Snapshot = {
-      total_tasks: totalTasks,
-      done_tasks: doneTasks,
-      in_progress_tasks: inProgress.count ?? 0,
-      in_review_tasks: inReview.count ?? 0,
-      overdue_tasks: overdue.count ?? 0,
-      progress_pct: totalTasks ? Math.round((doneTasks * 100) / totalTasks) : 0,
-    };
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      setBusy(false);
-      setError("loadError");
-      return;
-    }
-    const { error: saveError } = await supabase.from("weekly_reports").upsert({
-      intern_id: selectedIntern,
-      week_start: weekStart,
-      week_end: endOfWeek(weekStart),
-      snapshot,
-      generated_by: user.id,
-    }, { onConflict: "intern_id,week_start" });
+    // Computed in the database from the status history of the selected week.
+    const { error: saveError } = await supabase.rpc("generate_weekly_report", { target: selectedIntern, ws: weekStart });
     setBusy(false);
     if (saveError) {
       setError("saveError");
@@ -391,7 +359,7 @@ export default function Tracking() {
     if (!reportSummary) return;
     const headers = [t("tracking.target"), t("tracking.dueFrom"), t("tracking.dueTo"), t("tracking.totalTasks"), t("tracking.doneTasks"), t("tracking.inProgressTasks"), t("tracking.inReviewTasks"), t("tracking.overdueTasks"), t("tracking.progress")];
     const total = reportSummary.total;
-    const row = [reportSummary.label, reportFrom, reportTo, total, reportSummary.done, reportSummary.inProgress, reportSummary.inReview, reportSummary.overdue, `${total ? Math.round((reportSummary.done * 100) / total) : 0}%`];
+    const row = [reportSummary.label, reportFrom, reportTo, total, reportSummary.done, reportSummary.inProgress, reportSummary.inReview, reportSummary.overdue, total ? `${Math.round((reportSummary.done * 100) / total)}%` : "—"];
     const url = URL.createObjectURL(new Blob(["\ufeff", [headers, row].map((cells) => cells.map(csvCell).join(",")).join("\n")], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -403,10 +371,10 @@ export default function Tracking() {
   const exportCsv = (kind: "checkins" | "reports") => {
     const rows = kind === "checkins"
       ? checkIns.map((row) => [displayPerson(row.intern_id), displayPerson(row.mentor_id), row.meeting_date, row.duration, row.summary, row.blockers, row.next_actions])
-      : reports.map((row) => [displayPerson(row.intern_id), row.week_start, row.week_end, row.snapshot?.total_tasks, row.snapshot?.done_tasks, row.snapshot?.progress_pct, row.generated_at]);
+      : reports.map((row) => [displayPerson(row.intern_id), row.week_start, row.week_end, row.snapshot?.total_tasks, row.snapshot?.done_tasks, row.snapshot?.progress_pct, row.snapshot?.completed_in_week, row.snapshot?.changes_requested_tasks, row.snapshot?.next_objectives?.join("; "), row.generated_at]);
     const headers = kind === "checkins"
       ? ["intern", "mentor", "meeting_date", "duration_minutes", "summary", "blockers", "next_actions"]
-      : ["intern", "week_start", "week_end", "total_tasks", "done_tasks", "progress_pct", "generated_at"];
+      : ["intern", "week_start", "week_end", "total_tasks", "done_tasks", "progress_pct", "completed_in_week", "changes_requested_tasks", "next_objectives", "generated_at"];
     const anchor = document.createElement("a");
     const url = URL.createObjectURL(new Blob(["\ufeff", [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\n")], { type: "text/csv;charset=utf-8" }));
     anchor.href = url;
@@ -511,7 +479,7 @@ export default function Tracking() {
               <td data-label={t("tracking.inProgressTasks")}>{reportSummary.inProgress}</td>
               <td data-label={t("tracking.inReviewTasks")}>{reportSummary.inReview}</td>
               <td data-label={t("tracking.overdueTasks")}>{reportSummary.overdue}</td>
-              <td data-label={t("tracking.progress")}>{reportSummary.total ? Math.round((reportSummary.done * 100) / reportSummary.total) : 0}%</td>
+              <td data-label={t("tracking.progress")}>{reportSummary.total ? `${Math.round((reportSummary.done * 100) / reportSummary.total)}%` : "—"}</td>
             </tr></tbody>
           </table>
           <button className="btn-small" onClick={exportSummaryCsv}>{t("tracking.exportCsv")}</button>
@@ -534,7 +502,7 @@ export default function Tracking() {
       <section className="panel">
         <div className="toolbar"><h2>{t("tracking.reports")}</h2><button className="btn-small" onClick={() => exportCsv("reports")}>{t("tracking.exportCsv")}</button></div>
         {reports.length === 0 ? <p>{t("tracking.noReports")}</p> : <div className="table-scroll"><table className="admin-table">
-          <thead><tr><th>{t("tracking.intern")}</th><th>{t("tracking.period")}</th><th>{t("tracking.totalTasks")}</th><th>{t("tracking.doneTasks")}</th><th>{t("tracking.inProgressTasks")}</th><th>{t("tracking.inReviewTasks")}</th><th>{t("tracking.overdueTasks")}</th><th>{t("tracking.progress")}</th><th>{t("tracking.generatedAt")}</th></tr></thead>
+          <thead><tr><th>{t("tracking.intern")}</th><th>{t("tracking.period")}</th><th>{t("tracking.totalTasks")}</th><th>{t("tracking.doneTasks")}</th><th>{t("tracking.inProgressTasks")}</th><th>{t("tracking.inReviewTasks")}</th><th>{t("tracking.overdueTasks")}</th><th>{t("tracking.progress")}</th><th>{t("tracking.completedInWeek")}</th><th>{t("tracking.changesRequested")}</th><th>{t("tracking.nextObjectives")}</th><th>{t("tracking.generatedAt")}</th></tr></thead>
           <tbody>{reports.map((report) => <tr key={report.id}>
             <td data-label={t("tracking.intern")}>{displayPerson(report.intern_id)}</td>
             <td data-label={t("tracking.period")}>{report.week_start} – {report.week_end}</td>
@@ -544,6 +512,9 @@ export default function Tracking() {
             <td data-label={t("tracking.inReviewTasks")}>{report.snapshot?.in_review_tasks ?? "—"}</td>
             <td data-label={t("tracking.overdueTasks")}>{report.snapshot?.overdue_tasks ?? "—"}</td>
             <td data-label={t("tracking.progress")}>{typeof report.snapshot?.progress_pct === "number" ? `${report.snapshot.progress_pct}%` : "—"}</td>
+            <td data-label={t("tracking.completedInWeek")}>{report.snapshot?.completed_in_week ?? "—"}</td>
+            <td data-label={t("tracking.changesRequested")}>{report.snapshot?.changes_requested_tasks ?? "—"}</td>
+            <td data-label={t("tracking.nextObjectives")}>{report.snapshot?.next_objectives?.join(", ") || "—"}</td>
             <td data-label={t("tracking.generatedAt")}>{new Date(report.generated_at).toLocaleString(i18n.language)}</td>
           </tr>)}</tbody>
         </table></div>}

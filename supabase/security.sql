@@ -2,9 +2,7 @@
 drop policy if exists "Enable read access for all users" on public."Profiles";
 drop policy if exists "insert_profil" on public."Profiles";
 drop policy if exists "Chacun crée son profil" on public."Profiles";
-create policy "Chacun crée son profil" on public."Profiles"
-  for insert to authenticated
-  with check (auth.uid() = id and role = 'USER' and status = 'ACTIVE');
+-- Profile creation is handled by the signup trigger (see migrations); no self-insert policy.
 create or replace function public.protect_profile_fields()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin

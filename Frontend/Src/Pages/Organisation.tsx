@@ -180,7 +180,7 @@ export default function Organisation({
     const projectIds = projectRows.map((project) => project.id);
     const relatedTasks = (data.tasks ?? []).filter((task) => projectIds.includes(task.project_id) && task.status !== "CANCELLED");
     const done = relatedTasks.filter((task) => task.status === "DONE").length;
-    return { total: relatedTasks.length, done, percent: relatedTasks.length ? Math.round((done * 100) / relatedTasks.length) : 0 };
+    return { total: relatedTasks.length, done, percent: relatedTasks.length ? Math.round((done * 100) / relatedTasks.length) : null };
   };
   const detailContent = detail && (() => {
     if (table === "cohorts") {
@@ -190,11 +190,11 @@ export default function Organisation({
       const progress = progressFor(cohortProjects);
       return <section className="panel" aria-label={t("org.details")}>
         <h3>{detail.title}</h3>
-        <p>{t("org.members")}: {cohortMembers.length} · {t("org.projects")}: {cohortProjects.length} · {t("org.progress")}: {progress.done}/{progress.total} ({progress.percent}%)</p>
+        <p>{t("org.members")}: {cohortMembers.length} · {t("org.projects")}: {cohortProjects.length} · {t("org.progress")}: {progress.done}/{progress.total} ({progress.percent ?? "—"}{progress.percent === null ? "" : "%"})</p>
         <h4>{t("org.projects")}</h4>
         {cohortProjects.length ? <ul>{cohortProjects.map((project) => {
           const projectProgress = progressFor([project]);
-          return <li key={project.id}>{project.title} · {t(`org.${project.status}`)} · {projectProgress.done}/{projectProgress.total} ({projectProgress.percent}%)</li>;
+          return <li key={project.id}>{project.title} · {t(`org.${project.status}`)} · {projectProgress.done}/{projectProgress.total} ({projectProgress.percent ?? "—"}{projectProgress.percent === null ? "" : "%"})</li>;
         })}</ul> : <p>{t("org.noProjects")}</p>}
         <h4>{t("org.members")}</h4>
         {cohortMembers.length ? <ul>{cohortMembers.map((member) => {
@@ -230,7 +230,7 @@ export default function Organisation({
       const progress = progressFor([detail]);
       return <section className="panel" aria-label={t("org.details")}>
         <h3>{detail.title}</h3>
-        <p>{t("org.members")}: {projectMembers.length} · {t("org.tasks")}: {projectTasks.length} · {t("org.progress")}: {progress.done}/{progress.total} ({progress.percent}%)</p>
+        <p>{t("org.members")}: {projectMembers.length} · {t("org.tasks")}: {projectTasks.length} · {t("org.progress")}: {progress.done}/{progress.total} ({progress.percent ?? "—"}{progress.percent === null ? "" : "%"})</p>
         <h4>{t("org.projectTasks")}</h4>
         {projectTasks.length ? <ul>{projectTasks.map((task) =>
           <li key={task.id}>{task.title} · {t(`org.${task.status}`)} · {task.due_date ? new Date(`${task.due_date}T00:00:00`).toLocaleDateString(i18n.language) : "—"}</li>)}</ul> : <p>{t("org.noTasks")}</p>}
