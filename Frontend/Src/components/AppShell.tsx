@@ -24,7 +24,7 @@ const TITLES: Record<string, string> = { "/organisation": "org.workspace",
 };
 
 export default function AppShell({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("");
@@ -36,7 +36,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       setEmail(user.email ?? "");
-      const { data } = await supabase.from("Profiles").select("role").eq("id", user.id).maybeSingle();
+      const { data } = await supabase.from("Profiles").select("role, preferred_language").eq("id", user.id).maybeSingle();
+      if (data?.preferred_language) await i18n.changeLanguage(data.preferred_language);
       setRole(data?.role ?? "USER");
     };
     load();
