@@ -328,5 +328,10 @@
     "submissions": "My submissions",
     "reviews": "Reviews",
     "audit": "Audit log"
-  }
+  },
+  "phone": "Phone",
+  "avatar": "Profile picture",
+  "language": "Language",
+  "badPhone": "Invalid phone number.",
+  "badImage": "PNG, JPEG or WebP image, 2 MB maximum."
 }

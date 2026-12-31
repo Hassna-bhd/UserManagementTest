@@ -328,5 +328,10 @@
     "submissions": "Mes soumissions",
     "reviews": "Revues",
     "audit": "Journal d’audit"
-  }
+  },
+  "phone": "Téléphone",
+  "avatar": "Photo de profil",
+  "language": "Langue",
+  "badPhone": "Numéro de téléphone invalide.",
+  "badImage": "Image PNG, JPEG ou WebP de 2 Mo maximum."
 }
