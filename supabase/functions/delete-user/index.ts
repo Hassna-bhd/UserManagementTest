@@ -11,13 +11,19 @@ const corsHeaders = {
 function jsonResponse(body: object, status: number) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+    },
   });
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, {
+      status: 200,
+      headers: corsHeaders,
+    });
   }
 
   if (req.method !== "POST") {
@@ -30,7 +36,10 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
     if (!supabaseUrl || !anonKey || !serviceKey) {
-      return jsonResponse({ error: "Configuration serveur incomplète" }, 500);
+      return jsonResponse(
+        { error: "Configuration serveur incomplète" },
+        500,
+      );
     }
 
     const authHeader = req.headers.get("Authorization") || "";
@@ -40,9 +49,11 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Non authentifié" }, 401);
     }
 
-    // Verify the caller.
+    // Verify the requesting user.
     const supabaseAuth = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
+      global: {
+        headers: { Authorization: authHeader },
+      },
     });
 
     const {
@@ -54,6 +65,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Non authentifié" }, 401);
     }
 
+    // Verify ADMIN role and ACTIVE status.
     const { data: callerProfile, error: callerError } =
       await supabaseAuth
         .from("Profiles")
@@ -73,6 +85,7 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Read target user ID.
     const body = await req.json();
     const targetId = body?.user_id;
 
@@ -84,6 +97,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "user_id invalide" }, 400);
     }
 
+    // Prevent self-deletion.
     if (targetId === user.id) {
       return jsonResponse(
         { error: "Vous ne pouvez pas supprimer votre propre compte" },
@@ -93,7 +107,7 @@ Deno.serve(async (req) => {
 
     const supabaseAdmin = createClient(supabaseUrl, serviceKey);
 
-    // Load the target profile before changing anything.
+    // Load target profile.
     const { data: targetProfile, error: profileError } =
       await supabaseAdmin
         .from("Profiles")
@@ -106,87 +120,120 @@ Deno.serve(async (req) => {
     }
 
     if (!targetProfile) {
-      return jsonResponse({ error: "Utilisateur introuvable" }, 404);
+      return jsonResponse({ error: "Profil introuvable" }, 404);
     }
 
-    // Never remove the last active administrator.
+    // Protect the last active administrator.
     if (
       targetProfile.role === "ADMIN" &&
       targetProfile.status === "ACTIVE"
     ) {
-      const { count, error: adminCountError } = await supabaseAdmin
-        .from("Profiles")
-        .select("id", { count: "exact", head: true })
-        .eq("role", "ADMIN")
-        .eq("status", "ACTIVE");
+      const { count, error: adminCountError } =
+        await supabaseAdmin
+          .from("Profiles")
+          .select("id", {
+            count: "exact",
+            head: true,
+          })
+          .eq("role", "ADMIN")
+          .eq("status", "ACTIVE");
 
       if (adminCountError) {
-        return jsonResponse({ error: adminCountError.message }, 500);
+        return jsonResponse(
+          { error: adminCountError.message },
+          500,
+        );
       }
 
       if ((count ?? 0) <= 1) {
         return jsonResponse(
-          { error: "Impossible de supprimer le dernier administrateur actif" },
+          {
+            error:
+              "Impossible de supprimer le dernier administrateur actif",
+          },
           409,
         );
       }
     }
 
-    // Keep the profile as an anonymized historical record.
-    const { error: anonymizeError } = await supabaseAdmin
-      .from("Profiles")
-      .update({
-        full_name: "Utilisateur supprimé",
-        email: `deleted-${targetId}@deleted.invalid`,
-        phone: null,
-        avatar_url: null,
-        status: "PENDING",
-      })
-      .eq("id", targetId);
+    // Check whether the Auth account exists.
+    let authUserExists = false;
+    let page = 1;
+    const perPage = 1000;
+
+    while (true) {
+      const { data: authData, error: authListError } =
+        await supabaseAdmin.auth.admin.listUsers({
+          page,
+          perPage,
+        });
+
+      if (authListError) {
+        return jsonResponse(
+          { error: authListError.message },
+          500,
+        );
+      }
+
+      authUserExists = authData.users.some(
+        (authUser) => authUser.id === targetId,
+      );
+
+      if (authUserExists || authData.users.length < perPage) {
+        break;
+      }
+
+      page++;
+    }
+
+    // Delete Auth account only when it exists.
+    if (authUserExists) {
+      const { error: deleteError } =
+        await supabaseAdmin.auth.admin.deleteUser(targetId);
+
+      if (deleteError) {
+        return jsonResponse(
+          { error: deleteError.message },
+          400,
+        );
+      }
+    }
+
+    // Anonymize the profile and preserve historical relations.
+    const { error: anonymizeError } =
+      await supabaseAdmin
+        .from("Profiles")
+        .update({
+          full_name: "Utilisateur supprimé",
+          email: `deleted-${targetId}@deleted.invalid`,
+          phone: null,
+          avatar_url: null,
+          status: "PENDING",
+        })
+        .eq("id", targetId);
 
     if (anonymizeError) {
       return jsonResponse(
-        { error: `Anonymisation impossible : ${anonymizeError.message}` },
+        {
+          error: `Anonymisation impossible : ${anonymizeError.message}`,
+        },
         500,
       );
     }
 
-    // Permanently remove the authentication account.
-// If it is already absent, continue: the profile is still anonymized.
-const { error: deleteError } =
-  await supabaseAdmin.auth.admin.deleteUser(targetId);
-
-if (deleteError && !/user not found/i.test(deleteError.message)) {
-  // Restore the profile if Auth deletion failed for another reason.
-  const { error: restoreError } = await supabaseAdmin
-    .from("Profiles")
-    .update({
-      full_name: targetProfile.full_name,
-      email: targetProfile.email,
-      phone: targetProfile.phone,
-      avatar_url: targetProfile.avatar_url,
-      status: targetProfile.status,
-    })
-    .eq("id", targetId);
-
-  if (restoreError) {
     return jsonResponse(
       {
-        error:
-          "Suppression Auth échouée et restauration du profil échouée. Intervention nécessaire.",
+        success: true,
+        message:
+          "Compte Auth traité. Profil anonymisé et historiques conservés.",
+        auth_account_deleted: authUserExists,
       },
-      500,
+      200,
     );
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Erreur inconnue";
+
+    return jsonResponse({ error: message }, 500);
   }
-
-  return jsonResponse({ error: deleteError.message }, 400);
-}
-
-return jsonResponse(
-  {
-    success: true,
-    message:
-      "Profil anonymisé. Le compte Auth a été supprimé ou était déjà absent. Historiques conservés.",
-  },
-  200,
-);
+});
