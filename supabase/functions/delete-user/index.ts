@@ -1,86 +1,195 @@
+
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Authorization, X-Client-Info, Apikey",
 };
+
+function jsonResponse(body: object, status: number) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
 
+  if (req.method !== "POST") {
+    return jsonResponse({ error: "Méthode non autorisée" }, 405);
+  }
+
   try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+    if (!supabaseUrl || !anonKey || !serviceKey) {
+      return jsonResponse({ error: "Configuration serveur incomplète" }, 500);
+    }
+
     const authHeader = req.headers.get("Authorization") || "";
-    const token = authHeader.replace("Bearer ", "");
+    const token = authHeader.replace(/^Bearer\s+/i, "");
 
-    // Client speaking as the caller, used to verify the caller is an ADMIN.
-    const supabaseAuth = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } }
-    );
+    if (!token) {
+      return jsonResponse({ error: "Non authentifié" }, 401);
+    }
 
-    const { data: { user }, error: userError } = await supabaseAuth.auth.getUser(token);
+    // Verify the caller.
+    const supabaseAuth = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const {
+      data: { user },
+      error: userError,
+    } = await supabaseAuth.auth.getUser(token);
+
     if (userError || !user) {
-      return new Response(JSON.stringify({ error: "Non authentifié" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "Non authentifié" }, 401);
     }
 
-    const { data: callerProfile, error: callerError } = await supabaseAuth
-      .from("Profiles")
-      .select("role, status")
-      .eq("id", user.id)
-      .single();
+    const { data: callerProfile, error: callerError } =
+      await supabaseAuth
+        .from("Profiles")
+        .select("role, status")
+        .eq("id", user.id)
+        .single();
 
-    if (callerError || !callerProfile || callerProfile.role !== "ADMIN" || callerProfile.status !== "ACTIVE") {
-      return new Response(JSON.stringify({ error: "Accès réservé aux administrateurs" }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (
+      callerError ||
+      !callerProfile ||
+      callerProfile.role !== "ADMIN" ||
+      callerProfile.status !== "ACTIVE"
+    ) {
+      return jsonResponse(
+        { error: "Accès réservé aux administrateurs actifs" },
+        403,
+      );
     }
 
-    const { user_id: targetId } = await req.json();
-    if (!targetId || typeof targetId !== "string") {
-      return new Response(JSON.stringify({ error: "user_id requis" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const body = await req.json();
+    const targetId = body?.user_id;
+
+    if (
+      typeof targetId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+        .test(targetId)
+    ) {
+      return jsonResponse({ error: "user_id invalide" }, 400);
     }
 
     if (targetId === user.id) {
-      return new Response(JSON.stringify({ error: "Vous ne pouvez pas supprimer votre propre compte" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse(
+        { error: "Vous ne pouvez pas supprimer votre propre compte" },
+        400,
+      );
     }
 
-    // Privileged client: bypasses RLS to delete the auth user; the Profiles
-    // row goes with it through the ON DELETE CASCADE.
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
+    const supabaseAdmin = createClient(supabaseUrl, serviceKey);
 
-    const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(targetId);
+    // Load the target profile before changing anything.
+    const { data: targetProfile, error: profileError } =
+      await supabaseAdmin
+        .from("Profiles")
+        .select("id, full_name, email, phone, avatar_url, status, role")
+        .eq("id", targetId)
+        .maybeSingle();
+
+    if (profileError) {
+      return jsonResponse({ error: profileError.message }, 500);
+    }
+
+    if (!targetProfile) {
+      return jsonResponse({ error: "Utilisateur introuvable" }, 404);
+    }
+
+    // Never remove the last active administrator.
+    if (
+      targetProfile.role === "ADMIN" &&
+      targetProfile.status === "ACTIVE"
+    ) {
+      const { count, error: adminCountError } = await supabaseAdmin
+        .from("Profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "ADMIN")
+        .eq("status", "ACTIVE");
+
+      if (adminCountError) {
+        return jsonResponse({ error: adminCountError.message }, 500);
+      }
+
+      if ((count ?? 0) <= 1) {
+        return jsonResponse(
+          { error: "Impossible de supprimer le dernier administrateur actif" },
+          409,
+        );
+      }
+    }
+
+    // Keep the profile as an anonymized historical record.
+    const { error: anonymizeError } = await supabaseAdmin
+      .from("Profiles")
+      .update({
+        full_name: "Utilisateur supprimé",
+        email: `deleted-${targetId}@deleted.invalid`,
+        phone: null,
+        avatar_url: null,
+        status: "PENDING",
+      })
+      .eq("id", targetId);
+
+    if (anonymizeError) {
+      return jsonResponse(
+        { error: `Anonymisation impossible : ${anonymizeError.message}` },
+        500,
+      );
+    }
+
+    // Permanently remove the authentication account.
+    const { error: deleteError } =
+      await supabaseAdmin.auth.admin.deleteUser(targetId);
+
     if (deleteError) {
-      return new Response(JSON.stringify({ error: deleteError.message }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      // Restore the profile if Auth deletion failed.
+      const { error: restoreError } = await supabaseAdmin
+        .from("Profiles")
+        .update({
+          full_name: targetProfile.full_name,
+          email: targetProfile.email,
+          phone: targetProfile.phone,
+          avatar_url: targetProfile.avatar_url,
+          status: targetProfile.status,
+        })
+        .eq("id", targetId);
+
+      if (restoreError) {
+        return jsonResponse(
+          {
+            error: "Suppression Auth échouée et restauration du profil échouée. Intervention nécessaire.",
+          },
+          500,
+        );
+      }
+
+      return jsonResponse({ error: deleteError.message }, 400);
     }
 
-    return new Response(JSON.stringify({ success: true }), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse(
+      {
+        success: true,
+        message:
+          "Compte Auth supprimé. Profil anonymisé et historiques conservés.",
+      },
+      200,
+    );
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    const message = err instanceof Error ? err.message : "Erreur inconnue";
+    return jsonResponse({ error: message }, 500);
   }
 });
