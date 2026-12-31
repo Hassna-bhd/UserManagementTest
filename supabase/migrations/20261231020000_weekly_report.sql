@@ -32,7 +32,11 @@ revoke execute on function public.generate_weekly_report(uuid, date) from public
 grant execute on function public.generate_weekly_report(uuid, date) to authenticated;
 drop policy if exists insert_scope on public.weekly_reports;
 drop policy if exists update_scope on public.weekly_reports;
+drop policy if exists weekly_reports_admin_insert
+on public.weekly_reports;
 
+drop policy if exists weekly_reports_admin_update
+on public.weekly_reports;
 create policy weekly_reports_admin_insert
 on public.weekly_reports
 for insert
