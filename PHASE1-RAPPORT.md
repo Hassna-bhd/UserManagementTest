@@ -20,3 +20,6 @@ un mentor peut encore écrire directement dans weekly_reports (S5 non traité).
     supabase test db
 Déployer les migrations avant le frontend (la page appelle generate_weekly_report).
 Déployer `invitations` seulement après validation. `delete-user` n'est pas modifiée.
+
+## Lot 2
+S3 (politique d’insertion), « — » au lieu de 0 % sans tâche, index 6.3, .env.example. Migration et pgTAP non exécutés.

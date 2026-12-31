@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(11);
 insert into auth.users(id, email) select ('00000000-0000-0000-0000-00000000000' || i)::uuid, 'p1-' || i || '@example.test' from generate_series(1, 5) i;
 -- 1 admin, 2 and 3 mentors, 4 and 5 interns
 update "Profiles" set status = 'ACTIVE', role = case right(id::text, 1) when '1' then 'ADMIN' when '2' then 'MENTOR' when '3' then 'MENTOR' else 'INTERN' end where email like 'p1-%';
@@ -30,5 +30,6 @@ select is((select (snapshot->>'completed_in_week')::int from weekly_reports wher
 select is((select (snapshot->>'total_tasks')::int from weekly_reports where week_start = date_trunc('week', current_date)::date - 7), 0, 'previous week has no task');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}';
 select is((select count(*)::int from submissions), 1, 'admin sees the submission');
+select is_empty($$select 1 from pg_policies where tablename = 'Profiles' and cmd = 'INSERT' and policyname <> 'Admin inserts profiles'$$, 'no self-insert policy');
 select * from finish();
 rollback;

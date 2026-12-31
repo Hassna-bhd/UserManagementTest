@@ -359,7 +359,7 @@ export default function Tracking() {
     if (!reportSummary) return;
     const headers = [t("tracking.target"), t("tracking.dueFrom"), t("tracking.dueTo"), t("tracking.totalTasks"), t("tracking.doneTasks"), t("tracking.inProgressTasks"), t("tracking.inReviewTasks"), t("tracking.overdueTasks"), t("tracking.progress")];
     const total = reportSummary.total;
-    const row = [reportSummary.label, reportFrom, reportTo, total, reportSummary.done, reportSummary.inProgress, reportSummary.inReview, reportSummary.overdue, `${total ? Math.round((reportSummary.done * 100) / total) : 0}%`];
+    const row = [reportSummary.label, reportFrom, reportTo, total, reportSummary.done, reportSummary.inProgress, reportSummary.inReview, reportSummary.overdue, total ? `${Math.round((reportSummary.done * 100) / total)}%` : "—"];
     const url = URL.createObjectURL(new Blob(["\ufeff", [headers, row].map((cells) => cells.map(csvCell).join(",")).join("\n")], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -479,7 +479,7 @@ export default function Tracking() {
               <td data-label={t("tracking.inProgressTasks")}>{reportSummary.inProgress}</td>
               <td data-label={t("tracking.inReviewTasks")}>{reportSummary.inReview}</td>
               <td data-label={t("tracking.overdueTasks")}>{reportSummary.overdue}</td>
-              <td data-label={t("tracking.progress")}>{reportSummary.total ? Math.round((reportSummary.done * 100) / reportSummary.total) : 0}%</td>
+              <td data-label={t("tracking.progress")}>{reportSummary.total ? `${Math.round((reportSummary.done * 100) / reportSummary.total)}%` : "—"}</td>
             </tr></tbody>
           </table>
           <button className="btn-small" onClick={exportSummaryCsv}>{t("tracking.exportCsv")}</button>

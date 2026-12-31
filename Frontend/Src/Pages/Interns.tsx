@@ -166,7 +166,7 @@ export default function Interns() {
   </div>;
 
   const name = intern?.full_name ?? intern?.email ?? t("interns.personUnavailable");
-  const progress = summary?.activeTasks ? Math.round((summary.doneTasks * 100) / summary.activeTasks) : 0;
+  const progress = summary?.activeTasks ? Math.round((summary.doneTasks * 100) / summary.activeTasks) : null;
   return <div className="stack">
     <p><Link className="link" to="/interns">{t("interns.backToList")}</Link></p>
     <h1>{name}</h1>
@@ -177,7 +177,7 @@ export default function Interns() {
       <div className="panel"><span>{t("tracking.inProgressTasks")}</span><b>{summary.inProgressTasks}</b></div>
       <div className="panel"><span>{t("tracking.inReviewTasks")}</span><b>{summary.inReviewTasks}</b></div>
       <div className="panel"><span>{t("tracking.overdueTasks")}</span><b>{summary.overdueTasks}</b></div>
-      <div className="panel"><span>{t("tracking.progress")}</span><b>{progress}%</b></div>
+      <div className="panel"><span>{t("tracking.progress")}</span><b>{progress === null ? "—" : `${progress}%`}</b></div>
       <div className="panel"><span>{t("tracking.myProjects")}</span><b>{summary.projects}</b></div>
       <div className="panel"><span>{t("tracking.mySubmissions")}</span><b>{summary.submissions}</b></div>
       <div className="panel"><span>{t("tracking.checkins")}</span><b>{summary.checkIns}</b></div>
