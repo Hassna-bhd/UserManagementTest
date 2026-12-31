@@ -156,47 +156,18 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Check whether the Auth account exists.
-    let authUserExists = false;
-    let page = 1;
-    const perPage = 1000;
-
-    while (true) {
-      const { data: authData, error: authListError } =
-        await supabaseAdmin.auth.admin.listUsers({
-          page,
-          perPage,
-        });
-
-      if (authListError) {
-        return jsonResponse(
-          { error: authListError.message },
-          500,
-        );
-      }
-
-      authUserExists = authData.users.some(
-        (authUser) => authUser.id === targetId,
-      );
-
-      if (authUserExists || authData.users.length < perPage) {
-        break;
-      }
-
-      page++;
+    // Delete directly: "user not found" means the profile is orphaned, not an error.
+    // If history blocks the hard delete (foreign keys), soft-delete the Auth account.
+    let authDeleted = true;
+    const notFound = (e: { status?: number; message: string }) =>
+      e.status === 404 || /user not found/i.test(e.message);
+    let { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(targetId);
+    if (deleteError && !notFound(deleteError)) {
+      ({ error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(targetId, true));
     }
-
-    // Delete Auth account only when it exists.
-    if (authUserExists) {
-      const { error: deleteError } =
-        await supabaseAdmin.auth.admin.deleteUser(targetId);
-
-      if (deleteError) {
-        return jsonResponse(
-          { error: deleteError.message },
-          400,
-        );
-      }
+    if (deleteError) {
+      if (!notFound(deleteError)) return jsonResponse({ error: deleteError.message }, 400);
+      authDeleted = false;
     }
 
     // Anonymize the profile and preserve historical relations.
@@ -221,12 +192,20 @@ Deno.serve(async (req) => {
       );
     }
 
+    await supabaseAdmin.from("audit_logs").insert({
+      actor_id: user.id,
+      action: "DELETE_USER",
+      entity_type: "Profiles",
+      entity_id: targetId,
+    });
+
     return jsonResponse(
       {
         success: true,
+        version: "delete-user-v3",
         message:
           "Compte Auth traité. Profil anonymisé et historiques conservés.",
-        auth_account_deleted: authUserExists,
+        auth_account_deleted: authDeleted,
       },
       200,
     );
