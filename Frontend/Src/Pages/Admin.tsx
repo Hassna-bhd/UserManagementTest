@@ -54,7 +54,7 @@ export default function Admin() {
   async function loadUsers() {
     const { data, error } = await supabase.from("Profiles").select("*").order("created_at", { ascending: false });
     if (error) return setState("loadError");
-    setUsers(data);
+    setUsers(data.filter((u) => !u.email?.endsWith('@deleted.invalid')));
     setState("ready");
   }
   async function loadInvitations() {
@@ -103,7 +103,10 @@ export default function Admin() {
 
   async function remove(id: string) {
     const { data, error } = await supabase.functions.invoke("delete-user", { body: { user_id: id } });
-    if (error || data?.error) return fail();
+    if (error || data?.error) {
+      const body = await (error as { context?: Response } | null)?.context?.json().catch(() => null);
+      return setNotice({ key: body?.error ?? data?.error ?? "genericError", ok: false });
+    }
     ok("deleted");
     await Promise.all([loadUsers(), loadInvitations()]);
   }
