@@ -1,7 +1,7 @@
 -- B3: the report reflects task states at the end of the selected week (UTC).
 -- Due dates have no history, so their current value is used.
 begin;
-create function public.generate_weekly_report(target uuid, ws date) returns void
+create or replace function public.generate_weekly_report(target uuid, ws date) returns void
 language plpgsql security definer set search_path = public as $$
 declare snap jsonb; a timestamptz := ws::timestamp at time zone 'UTC'; b timestamptz := (ws + 7)::timestamp at time zone 'UTC';
 begin
