@@ -279,7 +279,6 @@ export default function Tracking() {
     setBusy(true);
     setError("");
     setNotice("");
-    const today = new Date().toISOString().slice(0, 10);
     // Computed in the database from the status history of the selected week.
     const { error: saveError } = await supabase.rpc("generate_weekly_report", { target: selectedIntern, ws: weekStart });
     setBusy(false);
