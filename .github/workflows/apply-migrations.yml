@@ -23,6 +23,8 @@ jobs:
           version: latest
 
       - name: Apply production migrations
+        env:
+          SUPABASE_YES: "1"
         run: |
           test "$SUPABASE_PROJECT_ID" = "mxrhqqmxlibnxulrfwvt"
-          supabase db push --yes -- remote="$SUPABASE_PROJECT_ID"
+          supabase db push --yes --remote="$SUPABASE_PROJECT_ID"
