@@ -30,4 +30,19 @@ begin
 end $$;
 revoke execute on function public.generate_weekly_report(uuid, date) from public, anon;
 grant execute on function public.generate_weekly_report(uuid, date) to authenticated;
+drop policy if exists insert_scope on public.weekly_reports;
+drop policy if exists update_scope on public.weekly_reports;
+
+create policy weekly_reports_admin_insert
+on public.weekly_reports
+for insert
+to authenticated
+with check (public.is_admin());
+
+create policy weekly_reports_admin_update
+on public.weekly_reports
+for update
+to authenticated
+using (public.is_admin())
+with check (public.is_admin());
 commit;
