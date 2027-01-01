@@ -10,7 +10,19 @@ h1{font-size:28px;font-weight:800;color:var(--navy);margin-bottom:8px}
 h2{font-size:18px;font-weight:800} h3{font-size:15px;font-weight:800}
 :focus-visible{outline:3px solid var(--royal);outline-offset:2px}
 
+.auth {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+}
 .auth-brand {
+  background: var(--navy);
+  color: #fff;
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
   position: relative;
   overflow: hidden;
   isolation: isolate;
