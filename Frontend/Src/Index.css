@@ -179,3 +179,12 @@ input[type=file]{max-width:100%}
  .content .admin-table .actions>*,.content .admin-table td:not([data-label]) button{width:100%;max-width:none;height:48px;margin:0;padding:0 8px;font:700 16px Manrope,sans-serif;text-align:center;text-align-last:center}
  .content .admin-table td:not([data-label]){display:flex;flex-direction:column;gap:8px}
 }
+
+/* Phones: "Modifier" and "Historique des soumissions" on the same line */
+@media(max-width:767px){
+ .content .admin-table td:not([data-label]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ .content .admin-table .task-actions{display:contents}
+ .content .admin-table .task-actions>:not(button){grid-column:1/-1}
+ .content .admin-table td:not([data-label]) button{height:auto;min-height:48px;font-size:14px;line-height:1.3}
+ .content .admin-table td:not([data-label])>button:only-child{grid-column:1/-1}
+}
