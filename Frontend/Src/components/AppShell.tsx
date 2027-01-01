@@ -48,6 +48,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => setOpen(false), [pathname]);
 
+  // Drawer: close with Escape and stop the page behind from scrolling.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  }, [open]);
+
   const logout = async () => {
     await supabase.auth.signOut();
     navigate("/login");
@@ -66,7 +75,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <div className="shell">
       <nav id="menu" className={open ? "side open" : "side"} aria-label={t("nav")}>
         <div className="brand">Wonderful &amp; Co</div>
-        {links.map((to) => <NavLink key={to} to={to}>{t(TITLES[to])}</NavLink>)}
+        {links.map((to) => <NavLink key={to} to={to} onClick={() => setOpen(false)}>{t(TITLES[to])}</NavLink>)}
         <div className="spacer" />
         <div className="who"><b>{email}</b><br />{role && roleLabel(role)}</div>
         <button className="nav" onClick={logout}>{t("logout")}</button>
