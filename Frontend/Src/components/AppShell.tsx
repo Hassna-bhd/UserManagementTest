@@ -21,6 +21,9 @@ const TITLES: Record<string, string> = { "/organisation": "org.workspace",
   "/my-submissions": "navItems.submissions",
   "/reviews": "navItems.reviews",
   "/audit": "navItems.audit",
+  "/cohort-members": "org.cohort_members",
+  "/project-members": "org.project_members",
+  "/notifications": "org.notifications",
 };
 
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -51,11 +54,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
   };
 
   const links = role === "ADMIN"
-    ? ["/dashboard", "/admin", "/cohorts", "/tracks", "/assignments", "/projects", "/tasks", "/tracking", "/audit", "/profile"]
+    ? ["/dashboard", "/admin", "/cohorts", "/cohort-members", "/tracks", "/assignments", "/projects", "/project-members", "/tasks", "/tracking", "/notifications", "/audit", "/profile"]
     : role === "MENTOR"
-      ? ["/dashboard", "/interns", "/projects", "/tasks", "/reviews", "/tracking", "/profile"]
+      ? ["/dashboard", "/interns", "/projects", "/tasks", "/reviews", "/tracking", "/notifications", "/profile"]
       : role === "INTERN"
-        ? ["/dashboard", "/my-project", "/my-tasks", "/my-submissions", "/tracking", "/profile"]
+        ? ["/dashboard", "/my-project", "/my-tasks", "/my-submissions", "/tracking", "/notifications", "/profile"]
         : ["/dashboard", "/profile", "/organisation"];
   const titleKey = pathname.startsWith("/interns/") ? "interns.title" : TITLES[pathname] ?? "notFound";
 
