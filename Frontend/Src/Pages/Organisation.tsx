@@ -126,7 +126,9 @@ export default function Organisation({
     e.preventDefault();
     setState("saving");
     const immutableMentorshipFields = ["cohort_id", "mentor_id", "intern_id", "starts_at"];
-    const editableFields = fields.filter((f) => !f.ro && !(draft!.id && table === "mentorships" && immutableMentorshipFields.includes(f.key)));
+    const previous = (data.mentorships ?? []).find((r) => r.id === draft!.id);
+    const replacing = table === "mentorships" && !!previous && immutableMentorshipFields.some((k) => (draft![k] ?? "") !== (previous[k] ?? ""));
+    const editableFields = fields.filter((f) => !f.ro && !(draft!.id && table === "mentorships" && !replacing && immutableMentorshipFields.includes(f.key)));
     const values = Object.fromEntries(editableFields.map((f) => [f.key, draft![f.key] === "" ? null : draft![f.key]]));
     if (table === "mentorships" && values.status === "ENDED" && !values.ends_at) {
       values.ends_at = new Date().toISOString().slice(0, 10);
@@ -140,7 +142,9 @@ export default function Organisation({
       setState("ready");
       return;
     }
-    const { error } = draft!.id ? await supabase.from(table).update(values).eq("id", draft!.id) : await supabase.from(table).insert(values);
+    const { error } = replacing
+      ? await supabase.rpc("replace_mentorship", { old_id: draft!.id, cohort: values.cohort_id, mentor: values.mentor_id, intern: values.intern_id, starts: values.starts_at, ends: values.ends_at, new_status: values.status })
+      : draft!.id ? await supabase.from(table).update(values).eq("id", draft!.id) : await supabase.from(table).insert(values);
     setMessage(error ? "org.error" : "org.saved");
     if (!error) setDraft(null);
     await load();
@@ -245,22 +249,17 @@ export default function Organisation({
   })();
   return (
     <div>
-      <p><strong>{t("org.progress")}: {tasks.length ? `${completed}/${tasks.length} = ${Math.round((completed * 100) / tasks.length)} %` : "—"}</strong>{" · "}{t("org.IN_REVIEW")}: {tasks.filter((r) => r.status === "IN_REVIEW").length}{" · "}{t("org.overdue")}: {tasks.filter((r) => r.status !== "DONE" && r.due_date && r.due_date < today).length}</p>
-      <button className="btn-small" onClick={exportCsv}>{t("org.exportCsv")}</button>
-      <p>{visibleSections.map((s) => <button key={s.table} className="btn-small" aria-pressed={s.table === table} onClick={() => {
-        setTab(SECTIONS.indexOf(s)); setDraft(null); setDetail(null); setMessage(""); setSearch(""); setStatusFilter(""); setPriorityFilter(""); setPage(0);
-      }}>{t(`org.${s.table}`)}</button>)}</p>
+      {table === "tasks" && <p><strong>{t("org.progress")}: {tasks.length ? `${completed}/${tasks.length} = ${Math.round((completed * 100) / tasks.length)} %` : "—"}</strong>{" · "}{t("org.IN_REVIEW")}: {tasks.filter((r) => r.status === "IN_REVIEW").length}{" · "}{t("org.overdue")}: {tasks.filter((r) => r.status !== "DONE" && r.due_date && r.due_date < today).length}</p>}
       {message && <p role="status" className={message === "org.saved" ? "success-box" : "error-box"}>{t(message)}</p>}
       {canWrite && !draft && <button className="btn btn-primary" onClick={() => setDraft(blank())}>{t("org.add")}</button>}
       {draft && <form className="card" onSubmit={save}>
         {fields.filter((f) => !f.ro).map((f) => {
-          const immutable = !!draft.id && table === "mentorships" && ["cohort_id", "mentor_id", "intern_id", "starts_at"].includes(f.key);
           return <p key={f.key}><label>{t(`org.${f.key}`)}{" "}
           {f.ref || f.options
-            ? <select disabled={immutable} required={!f.optional} value={draft[f.key] ?? ""} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}><option value="">—</option>{choices(f).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+            ? <select required={!f.optional} value={draft[f.key] ?? ""} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}><option value="">—</option>{choices(f).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
             : f.type === "checkbox"
-              ? <input disabled={immutable} type="checkbox" checked={!!draft[f.key]} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.checked })} />
-              : <input disabled={immutable} type={f.type ?? "text"} required={!f.optional} value={draft[f.key] ?? ""} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })} />}
+              ? <input type="checkbox" checked={!!draft[f.key]} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.checked })} />
+              : <input type={f.type ?? "text"} required={!f.optional} value={draft[f.key] ?? ""} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })} />}
         </label></p>;
         })}
         <button className="btn btn-primary" disabled={state === "saving"}>{t("org.save")}</button>
@@ -308,6 +307,7 @@ export default function Organisation({
         <button className="btn-small" disabled={page + 1 >= pageCount} onClick={() => setPage((current) => current + 1)}>{t("next")}</button>
       </nav>}
       {detailContent}
+      <button className="btn-small" onClick={exportCsv}>{t("org.exportCsv")}</button>
     </div>
   );
 }
