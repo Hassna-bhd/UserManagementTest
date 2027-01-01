@@ -172,3 +172,10 @@ input[type=file]{max-width:100%}
  .content .admin-table td{min-width:0}
  .top{padding:0 12px}
 }
+
+/* Table cards on phones: every action has the same width, height and text size */
+@media(max-width:767px){
+ .content .admin-table .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .content .admin-table .actions>*,.content .admin-table td:not([data-label]) button{width:100%;max-width:none;height:48px;margin:0;padding:0 8px;font:700 16px Manrope,sans-serif;text-align:center;text-align-last:center}
+ .content .admin-table td:not([data-label]){display:flex;flex-direction:column;gap:8px}
+}
