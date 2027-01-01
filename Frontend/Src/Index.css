@@ -10,99 +10,6 @@ h1{font-size:28px;font-weight:800;color:var(--navy);margin-bottom:8px}
 h2{font-size:18px;font-weight:800} h3{font-size:15px;font-weight:800}
 :focus-visible{outline:3px solid var(--royal);outline-offset:2px}
 
-
-.auth {
-  min-height: 100vh;
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-}
-
-.auth-brand {
-  background: var(--navy);
-  color: #fff;
-  padding: 48px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 32px;
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.auth-brand p {
-  font-size: clamp(24px, 3.5vw, 42px);
-  font-weight: 800;
-  line-height: 1.25;
-  max-width: 480px;
-}
-
-.page-center {
-  min-height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 16px;
-  background: #fff;
-}
-
-.page-center .card {
-  border: 0;
-}
-.login-particles {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.auth-brand > :not(.login-particles) {
-  position: relative;
-  z-index: 1;
-}
-
-.login-particle {
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #d8edff;
-  box-shadow: 0 0 8px rgba(216, 237, 255, 0.8);
-  animation: loginFloat ease-in-out infinite alternate;
-}
-
-.login-particle:nth-child(3n) {
-  width: 3px;
-  height: 3px;
-  background: #ffffff;
-}
-
-.login-particle:nth-child(4n) {
-  width: 5px;
-  height: 5px;
-  background: #a9d8ff;
-}
-
-@keyframes loginFloat {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(10px, -18px, 0);
-  }
-  100% {
-    transform: translate3d(-7px, -35px, 0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .login-particle {
-    animation: none;
-  }
-}
-
-
 .card,.card-wide,.panel{background:#fff;border:1px solid var(--border);border-radius:12px;padding:24px;min-width:0}
 .card{width:100%;max-width:420px}
 .card-subtitle{color:var(--muted);margin-bottom:18px}
@@ -227,16 +134,4 @@ h2{font-size:18px;font-weight:800} h3{font-size:15px;font-weight:800}
  .content .tracking .toolbar label,.content .tracking form .btn-primary,.content .tracking div.toolbar>.btn-primary,.content .tracking .actions>button{flex:1 1 100%;width:100%}
  .content .tracking label :is(input,select,textarea){font-size:16px}
  .content .tracking .admin-table :is(th,td){min-width:0}
-.auth {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-  }
-
-  .auth-brand {
-    padding: 20px;
-  }
-
-  .auth-brand p {
-    display: none;
-  }
 }
