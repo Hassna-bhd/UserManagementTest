@@ -10,11 +10,13 @@ h1{font-size:28px;font-weight:800;color:var(--navy);margin-bottom:8px}
 h2{font-size:18px;font-weight:800} h3{font-size:15px;font-weight:800}
 :focus-visible{outline:3px solid var(--royal);outline-offset:2px}
 
+
 .auth {
   min-height: 100vh;
   display: grid;
   grid-template-columns: 1.1fr 1fr;
 }
+
 .auth-brand {
   background: var(--navy);
   color: #fff;
@@ -28,6 +30,25 @@ h2{font-size:18px;font-weight:800} h3{font-size:15px;font-weight:800}
   isolation: isolate;
 }
 
+.auth-brand p {
+  font-size: clamp(24px, 3.5vw, 42px);
+  font-weight: 800;
+  line-height: 1.25;
+  max-width: 480px;
+}
+
+.page-center {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: #fff;
+}
+
+.page-center .card {
+  border: 0;
+}
 .login-particles {
   position: absolute;
   inset: 0;
@@ -206,4 +227,16 @@ h2{font-size:18px;font-weight:800} h3{font-size:15px;font-weight:800}
  .content .tracking .toolbar label,.content .tracking form .btn-primary,.content .tracking div.toolbar>.btn-primary,.content .tracking .actions>button{flex:1 1 100%;width:100%}
  .content .tracking label :is(input,select,textarea){font-size:16px}
  .content .tracking .admin-table :is(th,td){min-width:0}
+.auth {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .auth-brand {
+    padding: 20px;
+  }
+
+  .auth-brand p {
+    display: none;
+  }
 }
