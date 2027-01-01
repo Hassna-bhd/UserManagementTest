@@ -1,77 +1,37 @@
-# User_Management
+# Wonderful & Co — Internship & Mentorship Hub
 
-Application web complete de gestion des utilisateurs avec authentification sécurisée, gestion des rôles (RBAC) et console d'administration.
+Gestion des stages et du mentorat (rôles ADMIN, MENTOR, INTERN), en français et en anglais.
 
+## Stack
+React 18, TypeScript, Vite, React Router, i18next, React Hook Form, Zod ; Supabase (Auth, PostgreSQL, RLS, Storage, Edge Functions) ; Vercel.
 
- 🛠️ Stack Technique
+## Installation
+```bash
+cd Frontend
+cp .env.example .env   # renseigner les valeurs
+npm install
+npm run dev
+```
+Variables : `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. La clé `service_role` ne doit jamais figurer dans le frontend ni dans Git.
 
- Frontend :  React 18 + Vite ,  CSS, JavaScript
- Backend : Supabase
- Base de données : PostgreSQL via Supabase
- Authentification : Supabase Auth (Email /Password)
- Sécurité : Row Level Security (RLS) + Edge Functions 
- Déploiement :Vercel
+## Vérifications
+```bash
+npm test
+npm run typecheck
+npm run build
+```
+Tests de base de données : `supabase test db` (environnement local).
 
-⚙️ Installation et Démarrage
+## Structure
+- `Frontend/Src/` : pages, composants, lib, locales
+- `supabase/migrations/` : migrations ordonnées
+- `supabase/functions/` : `invitations`, `delete-user`
+- `supabase/tests/` : tests pgTAP
 
-Suivez ces étapes pour installer et lancer le projet en local.
+## Déploiement
+1. Sauvegarder la base, puis appliquer uniquement les migrations manquantes. Vérifier l'historique avant tout `supabase db push` : du SQL exécuté à la main n'y est pas inscrit.
+2. Déployer les fonctions : workflow GitHub Actions, ou `supabase functions deploy invitations` et `supabase functions deploy delete-user`.
+3. Vercel : répertoire `Frontend`, avec les deux variables ci-dessus.
 
-  Prérequis
-   - Node.js version 18+
-   - un  compte  Supabase
-
-  Étapes d'installation
-
-1. Cloner le dépôt
-   bash
-   git clone https://github.com[votre-utilisateur]/usermanagement.git
-   cd usermanagement
-   
-
-2. Configurer les variables d'environnement
-   VITE_SUPABASE_URL= https://ton-projet-Supabase
-   VITE_SUPABASE_ANON_KEY= ta_cle_anon_publique
-   
-
-
- 📂 Structure du Projet
-
-User_Management/
-├── frontend/                 
-│   ├── .env.example          
-|   ├── index.html
-|   ├── package.json
-|   ├── vercel.json
-|   ├── vite.config.js
-│   └── src/
-│       ├── components/           
-|       |    ├── ProtectedRoute.jsx 
-│       ├── pages/                
-|       |    ├── Admin.jsx         
-|       |    ├── Dashboard.jsx
-|       |    ├── ForgotPassword.jsx
-|       |    ├── Login.jsx
-|       |    ├── Profile.jsx
-│       |    └── Register.jsx
-│       ├── lib/             
-|       |    ├── supabase.js
-│       ├── App.jsx               
-|       ├── Index.css
-|       └── Main.jsx
-└── README.md                      
-
-
- 🔐 Architecture des Rôles et Permissions
-
-L'application repose sur un système de contrôle d'accès basé sur les rôles (RBAC) sécurisé via  des routes protégées .
-
-| Fonctionnalité / Accès                                      | Utilisateur (USER)   | Administrateur (ADMIN)   |
-| Consulter son profil et modifier ses infos                  |        ✅            |              ✅          |
-| Créer et gérer ses propres données                          |        ✅            |              ✅          |
-| Accéder au tableau de bord d'administration                 |        ❌            |              ✅          |
-| Gérer l'ensemble des utilisateurs (créer, supprimer, éditer)|        ❌            |              ✅          |
-
-
-🧪 Comptes de test
-
-Créez des comptes fictifs dans votre projet Supabase de développement. Ne publiez jamais d'identifiants dans ce dépôt.
+## Démonstration
+`supabase/seed.sql` contient des données fictives, réservées à un projet de test.
