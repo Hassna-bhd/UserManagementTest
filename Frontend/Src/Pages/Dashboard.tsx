@@ -164,12 +164,12 @@ export default function Dashboard() {
       </div>
       {(profile.role === "ADMIN" || profile.role === "MENTOR" || profile.role === "INTERN") && <section className="panel">
         <h3>{t("dashboardMetrics.taskList")}</h3>
-        {tasks.length === 0 ? <p>{t("dashboardMetrics.noTasks")}</p> : <div style={{ overflowX: "auto" }}><table>
+        {tasks.length === 0 ? <p>{t("dashboardMetrics.noTasks")}</p> : <div className="table-scroll"><table className="admin-table">
           <thead><tr><th>{t("org.title")}</th><th>{t("status")}</th><th>{t("org.due_date")}</th></tr></thead>
           <tbody>{tasks.map((task) => <tr key={task.id}>
-            <td>{task.title}</td>
-            <td>{t(`org.${task.status}`)}</td>
-            <td>{task.due_date ? new Date(`${task.due_date}T00:00:00`).toLocaleDateString(i18n.language) : "—"}</td>
+            <td data-label={t("org.title")}>{task.title}</td>
+            <td data-label={t("status")}>{t(`org.${task.status}`)}</td>
+            <td data-label={t("org.due_date")}>{task.due_date ? new Date(`${task.due_date}T00:00:00`).toLocaleDateString(i18n.language) : "—"}</td>
           </tr>)}</tbody>
         </table></div>}
         <p><Link className="link" to="/organisation">{t("dashboardMetrics.viewOrganisation")}</Link></p>

@@ -291,9 +291,9 @@ export default function Organisation({
               <TaskActions task={row} me={me} reviewer={admin || mentor} done={load} />
             </article>)}
           </section>)}
-      </div> : pageRows.length === 0 ? <p>{t("org.empty")}</p> : <div style={{ overflowX: "auto" }}><table>
+      </div> : pageRows.length === 0 ? <p>{t("org.empty")}</p> : <div className="table-scroll"><table className="admin-table">
         <thead><tr>{fields.map((f) => <th key={f.key}>{t(`org.${f.key}`)}</th>)}<th /></tr></thead>
-        <tbody>{pageRows.map((r) => <tr key={r.id}>{fields.map((f) => <td key={f.key}>{show(f, r[f.key])}</td>)}
+        <tbody>{pageRows.map((r) => <tr key={r.id}>{fields.map((f) => <td key={f.key} data-label={t(`org.${f.key}`)}>{show(f, r[f.key])}</td>)}
           <td>
             {canWrite && <button className="btn-small" onClick={() => setDraft(r)}>{t("org.edit")}</button>}
             {["cohorts", "tracks", "projects"].includes(table) && <button className="btn-small" onClick={() => setDetail(r)}>{t("org.details")}</button>}

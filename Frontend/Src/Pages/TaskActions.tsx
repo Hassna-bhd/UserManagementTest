@@ -80,7 +80,7 @@ export default function TaskActions({ task, me, reviewer, done }: { task: any; m
     if (data) window.location.assign(data.signedUrl); else setFailed(true);
   };
 
-  return <div>
+  return <div className="task-actions">
     {mine && ["TODO", "CHANGES_REQUESTED"].includes(task.status) && <button className="btn-small" disabled={busy} onClick={() => run(() => supabase.rpc("start_task", { t: task.id }))}>{t("org.start")}</button>}
     <button className="btn-small" disabled={opening} onClick={() => {
       if (versions) { setVersions(null); setHistory(null); }
