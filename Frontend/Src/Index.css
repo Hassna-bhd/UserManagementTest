@@ -10,9 +10,7 @@ h1{font-size:28px;font-weight:800;color:var(--navy);margin-bottom:8px}
 h2{font-size:18px;font-weight:800} h3{font-size:15px;font-weight:800}
 :focus-visible{outline:3px solid var(--royal);outline-offset:2px}
 
-
-
-.login-particle-area {
+.auth-brand {
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -26,7 +24,7 @@ h2{font-size:18px;font-weight:800} h3{font-size:15px;font-weight:800}
   z-index: 0;
 }
 
-.login-card-content {
+.auth-brand > :not(.login-particles) {
   position: relative;
   z-index: 1;
 }
@@ -70,6 +68,7 @@ h2{font-size:18px;font-weight:800} h3{font-size:15px;font-weight:800}
     animation: none;
   }
 }
+
 
 .card,.card-wide,.panel{background:#fff;border:1px solid var(--border);border-radius:12px;padding:24px;min-width:0}
 .card{width:100%;max-width:420px}
