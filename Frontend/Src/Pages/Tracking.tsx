@@ -387,7 +387,7 @@ export default function Tracking() {
   if (error === "loadError" && !role) return <State kind="loadError" />;
   if (!["ADMIN", "MENTOR", "INTERN"].includes(role ?? "")) return <p className="error-box">{t("forbidden")}</p>;
 
-  return <div className="stack">
+  return <div className="stack tracking">
     <h1>{t("tracking.title")}</h1>
     <p className="card-subtitle">{t("tracking.description")}</p>
     <div className="toolbar">
